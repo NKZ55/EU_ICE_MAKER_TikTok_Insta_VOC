@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="英国、德国、西班牙 TikTok 与 Instagram 用冰场景帖子查阅与覆盖审计">
+  <title>欧洲社媒用冰场景帖子 Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f4f5f2;
+      --surface: #ffffff;
+      --surface-soft: #eef2ef;
+      --ink: #17201d;
+      --muted: #606b67;
+      --line: #d6dcd8;
+      --teal: #116466;
+      --teal-soft: #dbeceb;
+      --blue: #315c8a;
+      --blue-soft: #e3ebf4;
+      --amber: #9a6514;
+      --amber-soft: #f7ead2;
+      --red: #9d3f39;
+      --red-soft: #f5e2df;
+      --green: #31714d;
+      --green-soft: #e0eee5;
+      --focus: #1d70b8;
+      --shadow: 0 1px 2px rgba(20, 30, 26, .08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      letter-spacing: 0;
+    }
+    button, input, select { font: inherit; letter-spacing: 0; }
+    button, select { cursor: pointer; }
+    a { color: var(--blue); text-underline-offset: 3px; }
+    a:hover { color: var(--teal); }
+    :focus-visible { outline: 3px solid color-mix(in srgb, var(--focus) 45%, transparent); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+
+    .shell { width: min(1480px, 100%); margin: 0 auto; padding: 24px 28px 56px; }
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .eyebrow { margin: 0 0 5px; color: var(--teal); font-weight: 700; font-size: 12px; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 38px); line-height: 1.18; font-weight: 700; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); max-width: 760px; }
+    .updated { color: var(--muted); text-align: right; white-space: nowrap; font-size: 13px; }
+
+    .tabs { display: flex; gap: 4px; margin: 22px 0 0; border-bottom: 1px solid var(--line); }
+    .tab {
+      border: 0;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 14px 9px;
+      font-weight: 650;
+    }
+    .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--teal); }
+    .tab-count { margin-left: 6px; color: inherit; font-variant-numeric: tabular-nums; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 22px 0 26px; }
+    .summary {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .summary-label { color: var(--muted); font-size: 12px; }
+    .summary-value { margin-top: 4px; font-size: 28px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .summary-note { margin-top: 4px; color: var(--muted); font-size: 12px; }
+
+    .section { margin-top: 28px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 11px; }
+    h2 { margin: 0; font-size: 18px; line-height: 1.3; }
+    .section-note { color: var(--muted); font-size: 13px; }
+
+    .matrix-wrap { overflow-x: auto; overflow-y: hidden; padding-bottom: 3px; }
+    .matrix { display: grid; grid-template-columns: 92px repeat(4, minmax(150px, 1fr)); gap: 8px; min-width: 760px; }
+    .matrix-head { color: var(--muted); font-size: 12px; padding: 0 10px 2px; }
+    .matrix-country { align-self: stretch; display: flex; align-items: center; font-weight: 700; padding: 11px 0; }
+    .matrix-cell {
+      appearance: none;
+      text-align: left;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 11px;
+      min-height: 78px;
+      box-shadow: var(--shadow);
+    }
+    .matrix-cell:hover { border-color: var(--teal); }
+    .matrix-cell.active { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal-soft); }
+    .matrix-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .matrix-count { font-weight: 700; font-size: 21px; font-variant-numeric: tabular-nums; }
+    .matrix-status { color: var(--red); font-size: 12px; }
+    .matrix-status.met { color: var(--green); }
+    .meter { height: 5px; margin-top: 8px; background: var(--surface-soft); border-radius: 3px; overflow: hidden; }
+    .meter > span { display: block; height: 100%; background: var(--teal); border-radius: inherit; }
+    .matrix-foot { margin-top: 5px; color: var(--muted); font-size: 11px; }
+
+    .insight-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 24px; align-items: start; }
+    .bars { display: grid; gap: 10px; }
+    .bar-row { display: grid; grid-template-columns: minmax(150px, 1.3fr) 2fr 34px; gap: 10px; align-items: center; }
+    .bar-label { overflow-wrap: anywhere; }
+    .bar-track { height: 8px; border-radius: 4px; background: var(--surface-soft); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: inherit; background: var(--blue); }
+    .bar-count { text-align: right; font-variant-numeric: tabular-nums; }
+    .evidence-line { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .metric-inline { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+    .metric-inline strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+    .metric-inline span { margin-left: 5px; color: var(--muted); font-size: 12px; }
+    .method-note { margin: 9px 0 0; color: var(--muted); font-size: 12px; }
+
+    .workbench { margin-top: 30px; }
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(210px, 2fr) repeat(4, minmax(120px, 1fr)) auto;
+      gap: 10px;
+      align-items: end;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .field { min-width: 0; }
+    .field label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+    .control {
+      width: 100%;
+      height: 39px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0 10px;
+    }
+    .control:focus { border-color: var(--focus); }
+    .button {
+      min-height: 39px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 12px;
+      font-weight: 650;
+    }
+    .button:hover { border-color: var(--teal); color: var(--teal); }
+    .button.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .button.primary:hover { background: #0d5557; color: #fff; }
+    .toolbar-actions { display: flex; gap: 8px; }
+
+    .result-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 18px 0 8px; }
+    .result-count { font-weight: 700; }
+    .filter-summary { color: var(--muted); font-size: 12px; text-align: right; }
+    .post-list { border-top: 1px solid var(--line); }
+    .post {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(250px, .8fr) 136px;
+      gap: 22px;
+      padding: 18px 2px;
+      border-bottom: 1px solid var(--line);
+      align-items: start;
+    }
+    .post-main, .post-facts { min-width: 0; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 7px; }
+    .badge { display: inline-flex; align-items: center; min-height: 22px; border-radius: 4px; padding: 2px 7px; font-size: 11px; font-weight: 700; }
+    .badge.country { background: var(--teal-soft); color: var(--teal); }
+    .badge.platform { background: var(--blue-soft); color: var(--blue); }
+    .badge.scene { background: var(--surface-soft); color: var(--ink); }
+    .badge.confidence { background: var(--green-soft); color: var(--green); }
+    .badge.boundary { background: var(--amber-soft); color: var(--amber); }
+    .post h3 { margin: 0 0 5px; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+    .byline { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+    .caption { margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .fact { margin-bottom: 9px; }
+    .fact:last-child { margin-bottom: 0; }
+    .fact-label { display: block; color: var(--muted); font-size: 11px; }
+    .fact-value { display: block; overflow-wrap: anywhere; }
+    .post-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+    .post-actions a, .post-actions button { text-align: center; text-decoration: none; }
+    .details { grid-column: 1 / -1; margin-top: -8px; }
+    details { border-left: 3px solid var(--line); padding-left: 12px; }
+    summary { cursor: pointer; color: var(--blue); font-weight: 650; }
+    .detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 11px; }
+    .detail-block { min-width: 0; }
+    .detail-block strong { display: block; margin-bottom: 3px; font-size: 12px; }
+    .detail-block p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+
+    .excluded-list .post { grid-template-columns: minmax(0, 1fr) minmax(280px, .9fr) 136px; }
+    .excluded-reason { color: var(--red); }
+    .empty { padding: 42px 12px; text-align: center; color: var(--muted); border-bottom: 1px solid var(--line); }
+    .empty strong { display: block; color: var(--ink); margin-bottom: 4px; }
+    .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+    @media (max-width: 1100px) {
+      .toolbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .toolbar .search-field { grid-column: span 2; }
+      .toolbar-actions { justify-content: flex-end; }
+      .post { grid-template-columns: minmax(0, 1fr) minmax(230px, .75fr); }
+      .post-actions { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; }
+      .post-actions .button { min-width: 132px; }
+    }
+    @media (max-width: 760px) {
+      .shell { padding: 17px 15px 38px; }
+      .topbar { display: block; }
+      .updated { margin-top: 9px; text-align: left; white-space: normal; }
+      .tabs { overflow-x: auto; }
+      .tab { white-space: nowrap; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .insight-grid { grid-template-columns: 1fr; }
+      .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar .search-field { grid-column: 1 / -1; }
+      .toolbar-actions { grid-column: 1 / -1; justify-content: stretch; }
+      .toolbar-actions .button { flex: 1; }
+      .post, .excluded-list .post { grid-template-columns: 1fr; gap: 13px; }
+      .post-actions { grid-column: auto; justify-content: stretch; }
+      .post-actions .button { flex: 1; min-width: 0; }
+      .details { grid-column: auto; margin-top: 0; }
+      .detail-grid { grid-template-columns: 1fr; gap: 10px; }
+      .result-head { display: block; }
+      .filter-summary { margin-top: 4px; text-align: left; }
+    }
+    @media (max-width: 430px) {
+      .summary-grid, .toolbar { grid-template-columns: 1fr; }
+      .toolbar .search-field, .toolbar-actions { grid-column: auto; }
+      .summary-value { font-size: 24px; }
+      .bar-row { grid-template-columns: minmax(115px, 1.15fr) 1.4fr 28px; gap: 7px; }
+      .post-actions { flex-direction: column; }
+    }
+    @media print {
+      body { background: #fff; }
+      .shell { width: 100%; padding: 0; }
+      .toolbar, .tabs, .post-actions, .matrix-cell { box-shadow: none; }
+      .toolbar, .post-actions, .tabs { display: none; }
+      .post { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Social ice VOC / Research workspace</p>
+        <h1>欧洲社媒用冰场景帖子</h1>
+        <p class="subtitle">TikTok 与 Instagram · 英国、德国、西班牙 · 严格非广告样本与排除审计</p>
+      </div>
+      <div class="updated" id="updated"></div>
+    </header>
+
+    <nav class="tabs" aria-label="数据视图" role="tablist">
+      <button class="tab" id="valid-tab" type="button" role="tab" aria-selected="true" aria-controls="valid-view" data-view="valid">有效帖子 <span class="tab-count" id="valid-tab-count"></span></button>
+      <button class="tab" id="excluded-tab" type="button" role="tab" aria-selected="false" aria-controls="excluded-view" data-view="excluded">排除审计 <span class="tab-count" id="excluded-tab-count"></span></button>
+    </nav>
+
+    <section id="valid-view" role="tabpanel" aria-labelledby="valid-tab">
+      <div class="summary-grid" aria-label="样本摘要">
+        <div class="summary"><div class="summary-label">严格有效帖子</div><div class="summary-value" id="stat-posts">0</div><div class="summary-note">全部有可核验帖子链接</div></div>
+        <div class="summary"><div class="summary-label">场景-帖子记录</div><div class="summary-value" id="stat-records">0</div><div class="summary-note">多场景帖子重复计入</div></div>
+        <div class="summary"><div class="summary-label">达到 5 条下限</div><div class="summary-value" id="stat-covered">0/12</div><div class="summary-note">国家 × 场景覆盖格</div></div>
+        <div class="summary"><div class="summary-label">明确/可区间冰量</div><div class="summary-value" id="stat-quantity">0</div><div class="summary-note">不对缺失数量做推断</div></div>
+      </div>
+
+      <section class="section" aria-labelledby="coverage-title">
+        <div class="section-head">
+          <h2 id="coverage-title">国家 × 场景覆盖</h2>
+          <span class="section-note">点击格子可直接筛选；5 条为分析目标下限</span>
+        </div>
+        <div class="matrix-wrap"><div class="matrix" id="coverage-matrix"></div></div>
+      </section>
+
+      <section class="section insight-grid" aria-label="冰量与冰型概览">
+        <div>
+          <div class="section-head"><h2>冰型观察</h2><span class="section-note">按当前筛选帖子</span></div>
+          <div class="bars" id="ice-type-bars"></div>
+        </div>
+        <div>
+          <div class="section-head"><h2>证据可分析性</h2><span class="section-note">严格按文本/画面可见信息</span></div>
+          <div class="evidence-line" id="evidence-line"></div>
+          <p class="method-note">“未给出”与“不可读”保留为缺失；场景区间和视觉估计会在帖子详情中明确标注。</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="workbench" aria-labelledby="workbench-title">
+      <div class="section-head">
+        <h2 id="workbench-title">帖子查阅</h2>
+        <span class="section-note" id="view-note">有效样本已经过国家、用冰证据与广义广告复核</span>
+      </div>
+      <div class="toolbar" aria-label="帖子筛选器">
+        <div class="field search-field"><label for="search">搜索作者、场景、文案、冰量或冰型</label><input class="control" id="search" type="search" placeholder="例如：café con hielo、露营、碎冰"></div>
+        <div class="field"><label for="country">国家</label><select class="control" id="country"><option value="all">全部国家</option></select></div>
+        <div class="field"><label for="platform">平台</label><select class="control" id="platform"><option value="all">全部平台</option></select></div>
+        <div class="field" id="scene-field"><label for="scene">场景</label><select class="control" id="scene"><option value="all">全部场景</option></select></div>
+        <div class="field" id="confidence-field"><label for="confidence">国家置信度</label><select class="control" id="confidence"><option value="all">全部置信度</option><option value="high">高</option><option value="medium">中</option></select></div>
+        <div class="toolbar-actions"><button class="button" id="reset" type="button">重置</button><button class="button primary" id="export" type="button">导出当前链接</button></div>
+      </div>
+
+      <div class="result-head" aria-live="polite">
+        <div class="result-count" id="result-count"></div>
+        <div class="filter-summary" id="filter-summary"></div>
+      </div>
+      <div class="post-list" id="valid-list"></div>
+      <div class="post-list excluded-list" id="excluded-list" hidden></div>
+    </section>
+
+    <footer class="footer">
+      研究口径：仅纳入 2025-07-23 至 2026-07-23 公开可见、国家高/中置信度、帖子本身有用冰证据且无已识别广义商业信号的内容。覆盖不足代表公开可验证证据缺口，不以低相关或广告内容补齐。
+    </footer>
+  </main>
+
+  <script id="dashboard-data" type="application/json">{"generated_at":"2026-07-22T16:00:00.000Z","date_range":{"start":"2025-07-23","end":"2026-07-23"},"target_per_country_scene":5,"scenes":{"home":"家庭饮用与饮品制作","social":"社交聚会","outdoor":"户外出行与移动冷藏","alcohol":"酒饮享受"},"countries":[{"code":"GB","name":"英国"},{"code":"DE","name":"德国"},{"code":"ES","name":"西班牙"}],"posts":[{"post_id":"tt_7643844909945949462","platform":"TikTok","country_code":"GB","country_name":"英国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: iced coffee ice drinks UK heatwave","author":"the_inherited_hour","url":"https://www.tiktok.com/@the_inherited_hour/video/7643844909945949462","publish_date":"2026-05-25T15:02:10.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"冰咖啡/热浪降温","quantity":"满杯冰；约8-15块/杯（场景区间）","iceType":"常规方冰/冰块","evidence":"原文：full glass of ice；苏格兰/UK 热浪语境","caption":"Can somebody please explain why the UK has suddenly turned into the surface of the sun? ☀️🥵 Mind you, Scotland is still dramatically cooler than England, so we’re surviving… barely 😂 Meanwhile I’m coping the only acceptable way possible: pouring an iced coffee over a full glass of ice and pretending autumn is just around the corner 🍂🤎 Don’t panic everyone, cosy season WILL return. #UKHeatwave #ScottishSummer #IcedCoffeeSeason #AutumnGirlies #CozyVibes","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"tt_7660934604739710210","platform":"TikTok","country_code":"GB","country_name":"英国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: iced coffee ice drinks UK heatwave","author":"lovelylittlethingss","url":"https://www.tiktok.com/@lovelylittlethingss/video/7660934604739710210","publish_date":"2026-07-10T16:18:55.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"家庭冰咖啡","quantity":"未给出","iceType":"常规冰块（文案/画面）","evidence":"原文：homecafe、iced coffee at home、UK summer","caption":"No machine recipe for a yummy iced coffee! If you like iced coffee, but don’t like the taste of a strong espresso shot, this is for you 🧊☕️ #uksummer #heatwaveuk #homecafe #icedcoffeeathome #icedlatte","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"tt_7660827717683711234","platform":"TikTok","country_code":"GB","country_name":"英国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: iced coffee ice drinks UK heatwave","author":"sze.dowley","url":"https://www.tiktok.com/@sze.dowley/video/7660827717683711234","publish_date":"2026-07-10T09:24:08.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"家庭冰咖啡","quantity":"未给出","iceType":"未明确","evidence":"原文明确 here in UK、ice coffee","caption":"ice coffee in a hot summer weather here in UK.I love this weather. i hate cold raiing british weather#summervibes #summerinuk🥰🥰 #icecoffee created by sze dowley with SONIC MUSIC's original sound","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"tt_7632596548697853206","platform":"TikTok","country_code":"GB","country_name":"英国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: iced coffee ice drinks UK heatwave","author":"sammcplus3","url":"https://www.tiktok.com/@sammcplus3/video/7632596548697853206","publish_date":"2026-04-25T07:32:47.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"家庭冰咖啡","quantity":"未给出","iceType":"常规冰块（画面/标题）","evidence":"原文：iced coffee recipe、UK heatwave","caption":"Iced coffees in the uk heatwave hits just good … #icedcoffeerecipe #foodtok #girlyaesthetic #fyp created by Samantha with Mizmo's Hello","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"tt_7661277093363502339","platform":"TikTok","country_code":"GB","country_name":"英国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: iced coffee ice drinks UK heatwave","author":"indianblondee","url":"https://www.tiktok.com/@indianblondee/video/7661277093363502339","publish_date":"2026-07-11T14:27:56.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"冰咖啡","quantity":"未给出","iceType":"未明确","evidence":"Belfast 咖啡店与 UK 本地语境","caption":"Hot Summer ☀️ calls for Iced Coffees @belfastcoffee #thebelfastcoffeeco #icedcoffee #heatwaveuk","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"ig_DMj769CIuQo","platform":"Instagram","country_code":"GB","country_name":"英国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: #icemakeruk","author":"vivthecarer","url":"https://www.instagram.com/p/DMj769CIuQo/","publish_date":"2025-07-26T06:57:55.000Z","publish_date_status":"原始采集字段","scenes":["social","alcohol"],"subscene":"派对备冰/金汤力","quantity":"购买袋装冰，重量未显示","iceType":"袋装常规冰（规格未知）","evidence":"个人账号说明停用制冰机、需要时在 Tesco 买冰；#party #tonic #gin #Wales #UK","caption":"vivthecarer Edited • 51w Who else buys ice? I did have an ice maker previously and now I just buy some for when I need it. Thanks for watching my videos and following my page. #vivthecarer #reels #fashionista #home #fashion #caring #ice #tesco #shop #shopping #shoppingaddict #me #party #water #tonic #gin #fun #funny #poll #thrift #grwm #ootd #styleinspo #fit #wales #uk #valeofglamorgan #cool #drinks #icemaker See translation","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["社交聚会","酒饮享受"]},{"post_id":"ig_DZ2StzlMMm8","platform":"Instagram","country_code":"DE","country_name":"德国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: #eiskaffee","author":"dalia_elia_kocht","url":"https://www.instagram.com/p/DZ2StzlMMm8/","publish_date":"2026-06-21T14:23:46.000Z","publish_date_status":"原始采集字段","scenes":["home","social"],"subscene":"双人冰咖啡","quantity":"150 g / 2杯，约75 g/杯","iceType":"碎冰或常规冰块","evidence":"配方明确：150 g Crush-Eis oder Eiswürfel，2 Gläser","caption":"dalia_elia_kocht Edited • 4w Der wohl einfachste Eiscafé der Welt, aus nur 3 Zutaten und in 30 Sekunden fertig! Wer den einmal probiert, kauft nie wieder einen teuren Eiscafé. Wenn die Temperaturen steigen, gibt es für mich nichts Besseres als einen richtig cremigen, eiskalten Eiscafé. Und das Beste? Du brauchst nur 3 Hauptzutaten. Zutaten für 2 Gläser: 2 glatt gestrichene EL Instant-Kaffeegranulat Optional: 10 g Zucker 150 g Crush-Eis oder Eiswürfel 220 g Milch Zubereitung: Den Instant-Kaffee zusammen mit dem Zucker (optional) fein mahlen. Crush-Eis hinzufügen. Falls du nur Eiswürfel hast, diese vorher zerkleinern. Die Milch dazugeben. Alles etwa 10 Sekunden cremig aufschlagen. In zwei Gläs","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作","社交聚会"]},{"post_id":"ig_Dax7nhctBEQ","platform":"Instagram","country_code":"DE","country_name":"德国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: #eiskaffee","author":"maria_vom_steinbrecherhof","url":"https://www.instagram.com/p/Dax7nhctBEQ/","publish_date":"2026-07-14T16:36:36.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"单杯冰咖啡","quantity":"单杯，未给出冰块数","iceType":"常规冰块","evidence":"配方明确 1 Glas、Eiswürfel","caption":"maria_vom_steinbrecherhof 1w -Schneller Eiskaffee- ♥️Guten Abend am Dienstag♥️ Wir machen zusammen einen schnellen, richtig guadn Eiskaffee. Zutaten für 1 Glas: 100 ml kaltes Wasser 1 EL löslichen Kaffee Eiswürfel Kokosmilch oder Kuhmilch einen Schuss Karamellsirup Wasser und Kaffee schäume ich im elektrischen Milchaufschäumer kalt auf und gebe dann den Kaffeeschaum zusammen mit Eiswürfeln und Kokosmilch in ein Glas. Falls ihr den Kaffee süß mögt, könnt ihr zum Aufschäumen etwas Zucker dazu geben oder je nach Geschmack den fertigen Eiskaffee mit Karamellsirup süßen. • • • #eiskaffee #coffee #kaffee #icedcoffe #frappe See translation","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"ig_DaQC0TgII5P","platform":"Instagram","country_code":"DE","country_name":"德国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: #eiskaffee","author":"_elifooooo","url":"https://www.instagram.com/p/DaQC0TgII5P/","publish_date":"2026-07-01T12:46:12.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"焦糖冰咖啡","quantity":"单杯，未给出冰块数","iceType":"常规冰块","evidence":"配方明确 Eiswürfel、130 ml Milch","caption":"_elifooooo 3w 🍨 Cremiger Karamell Eiskaffee in 5 Minuten 🤤 Zutaten: Eiswürfel 130 ml Milch Karamell Eis Optional Karamellsirup 5g Kaffee 5g Zucker ca 10ml Wasser #elifooooo #nasanadana #rezept #eiskaffee #food See translation","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"tt_7659389795579301152","platform":"TikTok","country_code":"DE","country_name":"德国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: Eiskaffee Eiswürfel Getränke Deutschland Sommer","author":"tubis._kitchen","url":"https://www.tiktok.com/@tubis._kitchen/video/7659389795579301152","publish_date":"2026-07-06T12:24:16.000Z","publish_date_status":"原始采集字段","scenes":["home","social"],"subscene":"双人冰咖啡","quantity":"2人份；大量冰，未给出克数","iceType":"常规冰块","evidence":"原文：Für 2 Personen、Viel Eiswürfel、Ein Glas mit Eiswürfeln füllen","caption":"🇩🇪Der perfekte Sommerdrink: Cremiger Eiskaffee ☕🧊Erfrischend, einfach gemacht und unglaublich lecker 🤎Für 2 Personen Zutaten:☕ 2 EL löslicher Kaffee🍬 2 EL Zucker💧 2 EL heißes Wasser🥛 500 ml Milch🧊 Viel EiswürfelZubereitung:Kaffee, Zucker und heißes Wasser mit einem Mixer so lange aufschlagen, bis eine helle, cremige und schaumige Masse entsteht.Ein Glas mit Eiswürfeln füllen und die Milch dazugeben.2 Löffel vom Kaffeeschaum daraufgeben und gut verrühren.Euer selbstgemachter Eiskaffee ist fertig! 🤍Speichern und unbedingt ausprobieren ✨ #eiskaffee #icedcoffee #kaffeeliebe #kaffeerezepte #selbstgemacht 🇬🇧The perfect summer drink: Creamy iced coffee ☕🧊Refreshing, easy to make, and in","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作","社交聚会"]},{"post_id":"tt_7655008929541279009","platform":"TikTok","country_code":"DE","country_name":"德国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: Eiskaffee Eiswürfel Getränke Deutschland Sommer","author":"by.birgulfidan","url":"https://www.tiktok.com/@by.birgulfidan/video/7655008929541279009","publish_date":"2026-06-24T17:04:16.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"家庭冰咖啡","quantity":"满杯/大量单杯；约8-15块/杯（场景区间）","iceType":"常规冰块","evidence":"原文：Glas großzügig mit Eiswürfeln füllen","caption":"☀️ Mein aktuelles Lieblingsgetränk für heiße Tage: selbstgemachter Eiskaffee! ☕🧊 Schnell gemacht, super erfrischend und aktuell mein absoluter Favorit. 🤍 Rezept: 🧊 Glas großzügig mit Eiswürfeln füllen 🥛 200 ml kalte Milch dazugeben ☁️ Etwas kalte Milch aufschäumen und oben draufgeben ☕ Einen einfachen Espresso oder nach Wunsch einen doppelten Espresso über den Milchschaum gießen 🍦 Nach Belieben Sirup hinzufügen (bei mir: Vanilla) Lasst es euch schmecken! 😋 #icedcoffee #sommerdrink #coffeetime #eifachundlecker #fyp created by by.birgulfidan with by.birgulfidan's Originalton","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"ig_Da8OiLyMTCc","platform":"Instagram","country_code":"DE","country_name":"德国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: #eiskaffee","author":"opa.kocht","url":"https://www.instagram.com/p/Da8OiLyMTCc/","publish_date":"2026-07-18T16:34:02.000Z","publish_date_status":"原始采集字段","scenes":["social"],"subscene":"家人来访/共享冰咖啡","quantity":"未给出","iceType":"未明确","evidence":"原文：Besuch der Tochter und daher der obligatorische Eiskaffee","caption":"opa.kocht 4d Besuch der Tochter und daher der obligatorische Eiskaffee #opakocht #opaaufreha #eiskaffee #badenbeiwien #summerfeeling See translation","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["社交聚会"]},{"post_id":"ig_DVHDT1kCO0-","platform":"Instagram","country_code":"DE","country_name":"德国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: #eiswürfelmaschine","author":"5paarsocken","url":"https://www.instagram.com/p/DVHDT1kCO0-/","publish_date":"2026-02-23T18:17:59.000Z","publish_date_status":"原始采集字段","scenes":["outdoor"],"subscene":"露营/房车携带制冰机","quantity":"未给出；持续按需制冰","iceType":"制冰机制常规冰（形状未明）","evidence":"德国露营家庭：35°C 克罗地亚房车旅行携带 Eiswürfelmaschine","caption":"5paarsocken 21w Unsere besten Neuanschaffungen für den letzten Sommerurlaub in Kroatien ☀️🇭🇷 Eine Eiswürfelmaschine für eiskalte Drinks und ein Ventilator unter der Markise sind absoluter Gamechanger bei 35 Grad 🧊🌬️ Die kommen 2026 definitiv wieder mit nach Kroatien und für diesen Sommer werden wir uns noch einen zweiten Ventilator für die Markise zulegen. Was war eure beste Camping Anschaffung im letzten Sommer? Habt es fein ✨️ Und folgt gerne für regelmäßigen Camping-Content 😉 #campingmitkindern #wohnwagen #wohnwagenliebe #kroatiencamping #campingurlaub2026 See translation","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["户外出行与移动冷藏"]},{"post_id":"tt_7617785530230639904","platform":"TikTok","country_code":"DE","country_name":"德国","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: Eiskaffee Eiswürfel Getränke Deutschland Sommer","author":"homebrewcoffee21","url":"https://www.tiktok.com/@homebrewcoffee21/video/7617785530230639904","publish_date":"2026-03-16T09:38:28.000Z","publish_date_status":"原始采集字段","scenes":["alcohol"],"subscene":"蛋酒冰咖啡","quantity":"未给出","iceType":"常规冰块/香草冰淇淋","evidence":"原文：Eierlikör、Nescafé-Schaum，mit Eis 混合","caption":"Der Vanillegeschmack aus Eis und Milch, kombiniert mit Eierlikör und cremigem Nescafé-Schaum, wird mit Eis zu einem erfrischenden Kaltgetränk gemixt – und hat meine Geschmacksknospen einfach verzaubert #Eiskaffee #Vanille #Eierlikör #KaffeeLiebe #Sommerdrink","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["酒饮享受"]},{"post_id":"ig_DYQC8A3M2P8","platform":"Instagram","country_code":"ES","country_name":"西班牙","country_confidence":"high","country_evidence":"matching_geotag: Valencia, España","author":"maureentravelchic","url":"https://www.instagram.com/p/DYQC8A3M2P8/","publish_date":"2026-05-12T19:45:36.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"café con hielo 日常仪式","quantity":"另配一杯冰，块数未给出","iceType":"常规冰块","evidence":"Valencia 地点与 SpainLifestyle；热咖啡另配冰杯","caption":"maureentravelchic 10w Hot coffee. A glass of ice. And somehow it just works ☕️🇪🇸 One of those small everyday rituals in Spain I’ve completely adopted. Would you try your coffee like this? #Valencia #SpainLifestyle #CafeConHielo #LivingInSpain #SpainMoment See translation","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"ig_DZ2VgmfKYir","platform":"Instagram","country_code":"ES","country_name":"西班牙","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: #cafeconhielo","author":"nick.bagus","url":"https://www.instagram.com/p/DZ2VgmfKYir/","publish_date":"2026-06-21T13:25:48.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"café con hielo","quantity":"一杯 espresso + 一杯冰","iceType":"常规冰块","evidence":"原文：espresso and an extra glass with ice；Spain","caption":"nick.bagus 4w In Spain they don’t know ice coffee, they have café con hielo. ☕️🧊 It’s an espresso and an extra glass with ice. It’s al you need in summer, simple & delicious. And the trick is to pour your coffee without spilling. 😉 You can order it also with other coffee servings, like I did here with my cortado. So don’t be surprised when you get a café con hielo when you order your ice coffee.🧋 Appreciate the local ways of living, I love this ritual. 😄 #nickbagus #cafeconhielo #icecoffee #mallorca #actlocal See translation","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"tt_7655042190543949078","platform":"TikTok","country_code":"ES","country_name":"西班牙","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: café con hielo bebidas España verano","author":"sweetcaroliine__","url":"https://www.tiktok.com/@sweetcaroliine__/video/7655042190543949078","publish_date":"2026-06-24T19:13:20.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"café con hielo","quantity":"一杯热咖啡 + 一杯冰，块数未给出","iceType":"常规冰块","evidence":"原文：café caliente y un vaso con hielo aparte；#spaincore","caption":"Qué es eso de ice latte, aquí un café caliente y un vaso con hielo a parte y punto. ☕️🧊#verano #spaincore #icelatte #cafe created by Carol 🍓🎧 with Paquita Salas's ¡Ay, Paquita! (Performed by ROSALÍA)","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"tt_7629679138667875606","platform":"TikTok","country_code":"ES","country_name":"西班牙","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: café con hielo bebidas España verano","author":"alvarolinaresc","url":"https://www.tiktok.com/@alvarolinaresc/video/7629679138667875606","publish_date":"2026-04-17T10:51:44.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"café con hielo","quantity":"单杯，未给出冰块数","iceType":"常规冰块","evidence":"原文：Hot espresso poured over ice；#Spain","caption":"You call it iced coffee… we call it café con hielo 🇪🇸Hot espresso poured over ice. That’s it.Have you ever tried it or are you still ordering iced lattes? 👀 #Spain #cafeconhielo #CoffeeTok #spanishculture #TravelTok","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"tt_7643939502972570901","platform":"TikTok","country_code":"ES","country_name":"西班牙","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: café con hielo bebidas España verano","author":"ferrnigalvez","url":"https://www.tiktok.com/@ferrnigalvez/video/7643939502972570901","publish_date":"2026-05-25T21:09:14.000Z","publish_date_status":"原始采集字段","scenes":["home"],"subscene":"café con hielo","quantity":"单杯，未给出冰块数","iceType":"常规冰块","evidence":"#malaga #españa #summer，明确 café con hielo","caption":"Empieza la temporada de café con hielo🧊☕️🫰🏻 #icedcoffee #spaincore #malaga #españa #summer created by Ferni Gálvez✨ with Paquita Salas's ¡Ay, Paquita! (Performed by ROSALÍA)","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["家庭饮用与饮品制作"]},{"post_id":"ig_DbFdXFxiG2z","platform":"Instagram","country_code":"ES","country_name":"西班牙","country_confidence":"medium","country_evidence":"local_language_or_place_signal + localized_search_context: #cafeconhielo","author":"isabelninoles","url":"https://www.instagram.com/p/DbFdXFxiG2z/","publish_date":"2026-07-22T06:35:09.000Z","publish_date_status":"原始采集字段","scenes":["alcohol"],"subscene":"风味冰/酒饮实验","quantity":"未给出","iceType":"咖啡冰、啤酒冰、葡萄酒冰","evidence":"原文明确 Hielos de café、de cerveza y de vino","caption":"isabelninoles 21h Hielos de café para el café con hielo, melón de mango, quesos con trufa, de cerveza y de vino…exquisiteces! See translation","ad_status":"非广告（严格规则复核）","source_batch":"existing_verified","scene_names":["酒饮享受"]},{"post_id":"tt_7656110428061256992","platform":"TikTok","country_code":"GB","country_name":"英国","country_confidence":"high","country_evidence":"账号其他公开视频明确 UK/Liverpool/Center Parcs UK；视频为英国家庭后院","author":"thissinglemamaofficial","url":"https://www.tiktok.com/@thissinglemamaofficial/video/7656110428061256992","publish_date":"2026-06-27T16:18:38.000Z","publish_date_status":"TikTok ID 时间戳","scenes":["social","alcohol"],"subscene":"生日花园派对/Aperol Spritz","quantity":"画面可见约5-8块/杯；杯内约六成由冰占据（视觉估计）","iceType":"常规方冰/不规则冰块","evidence":"视频文案为 birthday garden party；调酒环节画面可见多块冰与 Aperol 成品","caption":"Aperol garden party reveal! And make the first Aperol with me.","ad_status":"非广告：未见品牌合作、购买链接或折扣信号","source_batch":"supplement_verified","scene_names":["社交聚会","酒饮享受"]},{"post_id":"ig_DayAw4XsSEz","platform":"Instagram","country_code":"GB","country_name":"英国","country_confidence":"high","country_evidence":"账号主页置顶帖地点为 Belfast, Northern Ireland, UK","author":"eating_ideas","url":"https://www.instagram.com/reel/DayAw4XsSEz/","publish_date":"2026-07-16T12:00:00.000Z","publish_date_status":"Google 显示1周前，按采集日折算，日期近似","scenes":["social","alcohol"],"subscene":"夏日招待/鲜花水果造型冰","quantity":"每杯若干造型冰，具体数量未给出","iceType":"鲜花/柠檬/青柠水果冰块","evidence":"原文称用于 Prosecco、cocktails、sparkling water、lemonade，并强调 guests","caption":"Edible flower and fruit ice cubes for summer entertaining, Prosecco, cocktails and lemonade.","ad_status":"非广告：该帖无品牌、价格、购买或合作信号","source_batch":"supplement_verified","scene_names":["社交聚会","酒饮享受"]},{"post_id":"tt_7663579315166055703","platform":"TikTok","country_code":"GB","country_name":"英国","country_confidence":"medium","country_evidence":"#BritishSummer + Pimm's 两个独立本地文化信号","author":"lexiee299","url":"https://www.tiktok.com/@lexiee299/video/7663579315166055703","publish_date":"2026-07-17T19:21:44.000Z","publish_date_status":"TikTok ID 时间戳","scenes":["alcohol"],"subscene":"Pimm's 夏日酒饮","quantity":"未给出","iceType":"常规冰块 + 水果","evidence":"原文：sound of ice, fruit and a perfectly poured Pimm's；#BritishSummer","caption":"Nothing says summer quite like the sound of ice, fruit and a perfectly poured Pimm's.","ad_status":"非广告：未见品牌合作、购买链接或折扣信号","source_batch":"supplement_verified","scene_names":["酒饮享受"]},{"post_id":"tt_7590002597881253142","platform":"TikTok","country_code":"DE","country_name":"德国","country_confidence":"medium","country_evidence":"德语原创内容 + @actiondeutschland 本地购买说明","author":"paweenasworld","url":"https://www.tiktok.com/@paweenasworld/video/7590002597881253142","publish_date":"2025-12-31T12:46:30.000Z","publish_date_status":"TikTok ID 时间戳","scenes":["social","alcohol"],"subscene":"派对酒饮/大型造型冰","quantity":"每杯约1个大型甜甜圈形冰（做法推断）","iceType":"水果/迷迭香大型造型冰","evidence":"原文明确 Sekt、Limo、Party-Drinks；使用 Silikon-Donutform 隔夜冻结","caption":"Diese Eiswürfel machen jedes Getränk zum Hingucker; perfekt für Sekt, Limo oder Party-Drinks.","ad_status":"保留边界：明确‘unbezahlte Werbung, selbstgekauft’，无报酬/折扣/链接","source_batch":"supplement_verified","scene_names":["社交聚会","酒饮享受"]},{"post_id":"tt_7654550336773967126","platform":"TikTok","country_code":"ES","country_name":"西班牙","country_confidence":"high","country_evidence":"España 国家队球衣、#vamosespaña；账号内容含 Málaga/Granada 本地信号","author":"alisoncontenido","url":"https://www.tiktok.com/@alisoncontenido/video/7654550336773967126","publish_date":"2026-06-23T11:24:41.000Z","publish_date_status":"TikTok ID 时间戳","scenes":["social","alcohol"],"subscene":"世界杯观赛/自制 Mojito","quantity":"画面出现一袋冰和多只酒杯；袋重不可读","iceType":"袋装常规冰/冰块","evidence":"文案：Planazo (mojitos) para ver a España；画面可见袋装冰与调酒杯","caption":"Planazo (mojitos) para ver a España. Cómo hacer mojitos caseros.","ad_status":"非广告：未见品牌合作、购买链接或折扣信号","source_batch":"supplement_verified","scene_names":["社交聚会","酒饮享受"]},{"post_id":"tt_7652280155208961302","platform":"TikTok","country_code":"ES","country_name":"西班牙","country_confidence":"high","country_evidence":"视频地点 Barcelona；#españa #cataluña #catalana","author":"mariberlusconii","url":"https://www.tiktok.com/@mariberlusconii/video/7652280155208961302","publish_date":"2026-06-17T08:35:13.000Z","publish_date_status":"TikTok ID 时间戳","scenes":["outdoor"],"subscene":"城市户外/露台 café con hielo","quantity":"一杯咖啡另配一只冰杯；块数未可靠读取","iceType":"常规冰块","evidence":"Barcelona 户外露台画面；文案称夏季 café con hielo 是传统","caption":"Una tradición el café con hielo en verano.","ad_status":"非广告：未见合作、价格、购买或折扣信号","source_batch":"supplement_verified","scene_names":["户外出行与移动冷藏"]}],"excluded":[{"id":"excluded_01","country_code":"GB","country_name":"英国","platform":"TikTok","url":"https://www.tiktok.com/@welshfamilyadventures/video/7661636841929624835","reason":"无明确用冰证据","review_note":"仅证明帐篷内汽水受热；文案/画面未出现加冰、冰袋或冷藏箱加冰"},{"id":"excluded_02","country_code":"GB","country_name":"英国","platform":"TikTok","url":"https://www.tiktok.com/@emilylaurae/video/7613060214236908831","reason":"国家置信度不足","review_note":"鲜花冰内容相关，但账号/帖子没有足够英国用户证据"},{"id":"excluded_03","country_code":"GB","country_name":"英国","platform":"TikTok","url":"https://www.tiktok.com/@salmaxu8704502/video/7661232407978200342","reason":"疑似商品发现/营销号","review_note":"账号名 LivUKFinds、低粉随机用户名；内容为批量冰球产品式卖点"},{"id":"excluded_04","country_code":"GB","country_name":"英国","platform":"Instagram","url":"https://www.instagram.com/reel/Da8cM1QOqoJ/","reason":"商业合作且用冰证据弱","review_note":"文案明确 @peugeotuk car loan；露营成立但未可靠确认冰袋/冰块"},{"id":"excluded_05","country_code":"GB","country_name":"英国","platform":"TikTok","url":"https://www.tiktok.com/@mimijoll/video/7638358047659773206","reason":"用冰证据不足","review_note":"生日派对和 Spritz 成立，但抽查多个关键帧未看到可确认的冰"},{"id":"excluded_06","country_code":"DE","country_name":"德国","platform":"Instagram","url":"https://www.instagram.com/p/DaI0_YIqJje/","reason":"引流购买","review_note":"评论‘Link’后私发购买地址，按广义广告规则排除"},{"id":"excluded_07","country_code":"DE","country_name":"德国","platform":"Instagram","url":"https://www.instagram.com/p/Dau5cO6AFmO/","reason":"品牌销售","review_note":"Fairtronics/WILFA 产品卖点与 Jetzt entdecken 购买号召"},{"id":"excluded_08","country_code":"DE","country_name":"德国","platform":"TikTok","url":"https://www.tiktok.com/@liv.yah/video/7651190059932208417","reason":"无明确用冰证据","review_note":"世界杯 Mimosa 场景相关，但视频为液体分层，未见/未提冰"},{"id":"excluded_09","country_code":"DE","country_name":"德国","platform":"TikTok","url":"https://www.tiktok.com/@janaelilly/video/7598732221444394260","reason":"国家不符","review_note":"#giftboxau 等信号表明澳大利亚语境，不是德国用户"},{"id":"excluded_10","country_code":"DE","country_name":"德国","platform":"TikTok","url":"https://www.tiktok.com/@gintensiv/video/7472066575462386966","reason":"引流私信","review_note":"要求 DM 关键词获取 cordial，按广义商业引流排除"},{"id":"excluded_11","country_code":"DE","country_name":"德国","platform":"Instagram","url":"https://www.instagram.com/reel/DZLEp7PofA3/","reason":"无明确用冰证据","review_note":"实际帖子仅为露营评论互动，页面未出现找冰/用冰文案"},{"id":"excluded_12","country_code":"ES","country_name":"西班牙","platform":"Instagram","url":"https://www.instagram.com/reel/DR5C3ccjMpm/","reason":"服务推广","review_note":"野餐篮含冰，但帖子含价格、预订步骤和服务商账号，属于促销"},{"id":"excluded_13","country_code":"ES","country_name":"西班牙","platform":"Instagram","url":"https://www.instagram.com/reel/DT8hqn0jzBP/","reason":"国家不符","review_note":"账号主页明确 Veracruz, México"},{"id":"excluded_14","country_code":"ES","country_name":"西班牙","platform":"Instagram","url":"https://www.instagram.com/reel/DbDrTjoIFQQ/","reason":"品牌植入且无冰证据","review_note":"帖子标记户外用品品牌；正文没有冰块/冰袋/冷藏箱加冰"},{"id":"excluded_15","country_code":"ES","country_name":"西班牙","platform":"TikTok","url":"https://www.tiktok.com/@lola_jay_yum/video/7662614133300399390","reason":"国家不符","review_note":"内容是西班牙酒饮，但账号为美国美食创作者，主页内容出现 LA"},{"id":"excluded_16","country_code":"ES","country_name":"西班牙","platform":"TikTok","url":"https://www.tiktok.com/@meryrecomienda/video/7664954519075278113","reason":"联盟/商业边界","review_note":"账号带 Temu 联盟链接与合作邮箱"},{"id":"excluded_17","country_code":"ES","country_name":"西班牙","platform":"TikTok","url":"https://www.tiktok.com/@spinurice/video/7659042633657945366","reason":"品牌销售","review_note":"品牌账号以产品卖点展示手摇碎冰工具"},{"id":"excluded_18","country_code":"ES","country_name":"西班牙","platform":"TikTok","url":"https://www.tiktok.com/@polanquitodr/video/7664625512421068046","reason":"直接销售","review_note":"产品参数、容量、购买号召与‘加入购物车’"}],"searches":[{"country_code":"GB","target_scene":"社交/酒饮","platform":"TikTok/Instagram","query":"UK garden party / hosting / Pimm's / ice cubes","result":"找到相关帖，但大量为餐饮/租赁/商品账号；严格保留3条社交、4条酒饮"},{"country_code":"GB","target_scene":"户外","platform":"TikTok/Instagram","query":"UK camping / cool box / ice packs / family","result":"个人露营帖多不展示冰；明确冰袋结果多数为品牌商品帖"},{"country_code":"DE","target_scene":"社交/酒饮","platform":"TikTok/Instagram","query":"Party / Eiswürfel / Sekt / Cocktail / Deutschland","result":"造型冰1条可保留；多条鸡尾酒未实际用冰或带私信引流"},{"country_code":"DE","target_scene":"户外","platform":"TikTok/Instagram","query":"Camping / Eiswürfel / Kühlbox / Wohnwagen","result":"严格有效1条；其余为品牌冰箱、营地账号或仅露营无冰"},{"country_code":"ES","target_scene":"社交/酒饮","platform":"TikTok/Instagram","query":"fiesta / hielo / mojito / mundial / España","result":"世界杯 Mojito 1条严格有效；多条创作者实际不在西班牙"},{"country_code":"ES","target_scene":"户外","platform":"TikTok/Instagram","query":"playa / neverita / hielo / bebida / camping","result":"严格有效1条城市露台帖；野餐服务、酒品牌与墨西哥账号均排除"}],"taxonomy":[{"scene":"家庭饮用与饮品制作","definition":"家庭内或日常个人饮用与饮品制作","examples":"冰咖啡、café con hielo、冰茶、软饮、冰沙","note":"可同时记录配方份数、单杯装冰程度和冰型"},{"scene":"社交聚会","definition":"多人共享、来访招待、生日、观赛、聚会备冰","examples":"花园派对、世界杯观赛、家人来访、派对饮品","note":"必须有多人/招待证据，不因配方写2杯就自动判定大型聚会"},{"scene":"户外出行与移动冷藏","definition":"离家出行、露营、旅行、海滩/户外场所及移动冷藏","examples":"房车制冰机、冷藏箱/冰袋、露台、野餐","note":"区分普通户外饮用与真正的移动冷藏/批量备冰"},{"scene":"酒饮享受","definition":"以酒饮口感、稀释控制、仪式或调酒为核心","examples":"Pimm's、Aperol、Mojito、Sekt、Eierlikör","note":"优先记录大冰、碎冰、造型冰及杯内装冰程度"}]}</script>
+  <script>
+    (function () {
+      'use strict';
+      var data = JSON.parse(document.getElementById('dashboard-data').textContent);
+      var sceneOrder = ['home', 'social', 'outdoor', 'alcohol'];
+      var state = { view: 'valid', country: 'all', platform: 'all', scene: 'all', confidence: 'all', search: '' };
+      var els = {
+        tabs: Array.from(document.querySelectorAll('.tab')),
+        validView: document.getElementById('valid-view'),
+        validList: document.getElementById('valid-list'),
+        excludedList: document.getElementById('excluded-list'),
+        country: document.getElementById('country'),
+        platform: document.getElementById('platform'),
+        scene: document.getElementById('scene'),
+        confidence: document.getElementById('confidence'),
+        search: document.getElementById('search'),
+        sceneField: document.getElementById('scene-field'),
+        confidenceField: document.getElementById('confidence-field'),
+        matrix: document.getElementById('coverage-matrix'),
+        iceBars: document.getElementById('ice-type-bars'),
+        evidence: document.getElementById('evidence-line'),
+        resultCount: document.getElementById('result-count'),
+        filterSummary: document.getElementById('filter-summary'),
+        viewNote: document.getElementById('view-note')
+      };
+
+      function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>\"']/g, function (char) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#039;' }[char];
+        });
+      }
+
+      function formatDate(value) {
+        if (!value) return '日期不可读';
+        return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
+      }
+
+      function confidenceName(value) { return value === 'high' ? '高置信度' : value === 'medium' ? '中置信度' : value || '未标注'; }
+
+      function option(select, value, label) {
+        var node = document.createElement('option');
+        node.value = value;
+        node.textContent = label;
+        select.appendChild(node);
+      }
+
+      data.countries.forEach(function (country) { option(els.country, country.code, country.name); });
+      ['TikTok', 'Instagram'].forEach(function (platform) { option(els.platform, platform, platform); });
+      sceneOrder.forEach(function (key) { option(els.scene, key, data.scenes[key]); });
+      document.getElementById('valid-tab-count').textContent = data.posts.length;
+      document.getElementById('excluded-tab-count').textContent = data.excluded.length;
+      document.getElementById('updated').textContent = '采集窗口 ' + data.date_range.start + ' 至 ' + data.date_range.end + ' · 更新于 ' + formatDate(data.generated_at);
+
+      function isQuantityAnalyzable(post) {
+        return post.quantity && !/未给出|不可读/.test(post.quantity);
+      }
+
+      function isIceTypeAnalyzable(post) {
+        return post.iceType && !/未明确|规格未知|形状未明/.test(post.iceType);
+      }
+
+      function groupIceType(value) {
+        if (!value || /未明确/.test(value)) return '未明确';
+        if (/碎冰|Crush/.test(value)) return '碎冰';
+        if (/花|水果|甜甜圈|咖啡冰|啤酒冰|葡萄酒冰|造型/.test(value)) return '风味/造型冰';
+        if (/袋装/.test(value)) return '袋装常规冰';
+        if (/冰淇淋/.test(value)) return '冰块 + 冰淇淋';
+        return '常规冰块';
+      }
+
+      function coverageCount(countryCode, sceneKey) {
+        return data.posts.filter(function (post) { return post.country_code === countryCode && post.scenes.includes(sceneKey); }).length;
+      }
+
+      function renderStats() {
+        var records = data.posts.reduce(function (sum, post) { return sum + post.scenes.length; }, 0);
+        var covered = data.countries.reduce(function (sum, country) {
+          return sum + sceneOrder.filter(function (scene) { return coverageCount(country.code, scene) >= data.target_per_country_scene; }).length;
+        }, 0);
+        document.getElementById('stat-posts').textContent = data.posts.length;
+        document.getElementById('stat-records').textContent = records;
+        document.getElementById('stat-covered').textContent = covered + '/12';
+        document.getElementById('stat-quantity').textContent = data.posts.filter(isQuantityAnalyzable).length;
+      }
+
+      function renderMatrix() {
+        var parts = ['<div></div>'];
+        sceneOrder.forEach(function (scene) { parts.push('<div class="matrix-head">' + escapeHtml(data.scenes[scene]) + '</div>'); });
+        data.countries.forEach(function (country) {
+          parts.push('<div class="matrix-country">' + escapeHtml(country.name) + '</div>');
+          sceneOrder.forEach(function (scene) {
+            var count = coverageCount(country.code, scene);
+            var met = count >= data.target_per_country_scene;
+            var pct = Math.min(100, Math.round(count / data.target_per_country_scene * 100));
+            var active = state.country === country.code && state.scene === scene ? ' active' : '';
+            var status = met ? '达到下限' : '缺 ' + (data.target_per_country_scene - count) + ' 条';
+            parts.push('<button type="button" class="matrix-cell' + active + '" data-country="' + country.code + '" data-scene="' + scene + '" aria-label="筛选' + escapeHtml(country.name + data.scenes[scene]) + '">' +
+              '<span class="matrix-top"><span class="matrix-count">' + count + '<small> / ' + data.target_per_country_scene + '</small></span><span class="matrix-status ' + (met ? 'met' : '') + '">' + status + '</span></span>' +
+              '<span class="meter"><span style="width:' + pct + '%"></span></span><span class="matrix-foot">点击查看帖子</span></button>');
+          });
+        });
+        els.matrix.innerHTML = parts.join('');
+        Array.from(els.matrix.querySelectorAll('.matrix-cell')).forEach(function (button) {
+          button.addEventListener('click', function () {
+            var same = state.country === button.dataset.country && state.scene === button.dataset.scene;
+            state.country = same ? 'all' : button.dataset.country;
+            state.scene = same ? 'all' : button.dataset.scene;
+            els.country.value = state.country;
+            els.scene.value = state.scene;
+            renderAll();
+            document.getElementById('workbench-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+      }
+
+      function currentValidPosts() {
+        var query = state.search.trim().toLocaleLowerCase();
+        return data.posts.filter(function (post) {
+          if (state.country !== 'all' && post.country_code !== state.country) return false;
+          if (state.platform !== 'all' && post.platform !== state.platform) return false;
+          if (state.scene !== 'all' && !post.scenes.includes(state.scene)) return false;
+          if (state.confidence !== 'all' && post.country_confidence !== state.confidence) return false;
+          if (!query) return true;
+          var haystack = [post.post_id, post.platform, post.country_name, post.author, post.subscene, post.quantity, post.iceType, post.evidence, post.caption, post.country_evidence, post.ad_status, post.scene_names.join(' ')].join(' ').toLocaleLowerCase();
+          return haystack.includes(query);
+        }).sort(function (a, b) { return new Date(b.publish_date || 0) - new Date(a.publish_date || 0); });
+      }
+
+      function currentExcludedPosts() {
+        var query = state.search.trim().toLocaleLowerCase();
+        return data.excluded.filter(function (post) {
+          if (state.country !== 'all' && post.country_code !== state.country) return false;
+          if (state.platform !== 'all' && post.platform !== state.platform) return false;
+          if (!query) return true;
+          return [post.id, post.country_name, post.platform, post.reason, post.review_note, post.url].join(' ').toLocaleLowerCase().includes(query);
+        });
+      }
+
+      function renderInsights(posts) {
+        var counts = new Map();
+        posts.forEach(function (post) {
+          var group = groupIceType(post.iceType);
+          counts.set(group, (counts.get(group) || 0) + 1);
+        });
+        var rows = Array.from(counts.entries()).sort(function (a, b) { return b[1] - a[1]; });
+        var max = rows.length ? rows[0][1] : 1;
+        els.iceBars.innerHTML = rows.length ? rows.map(function (row) {
+          return '<div class="bar-row"><div class="bar-label">' + escapeHtml(row[0]) + '</div><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:' + Math.round(row[1] / max * 100) + '%"></div></div><div class="bar-count">' + row[1] + '</div></div>';
+        }).join('') : '<div class="section-note">当前筛选没有可汇总的帖子。</div>';
+        var q = posts.filter(isQuantityAnalyzable).length;
+        var ice = posts.filter(isIceTypeAnalyzable).length;
+        var high = posts.filter(function (post) { return post.country_confidence === 'high'; }).length;
+        els.evidence.innerHTML = '<div class="metric-inline"><strong>' + q + '</strong><span>帖有冰量信息</span></div>' +
+          '<div class="metric-inline"><strong>' + ice + '</strong><span>帖有明确冰型</span></div>' +
+          '<div class="metric-inline"><strong>' + high + '</strong><span>帖为国家高置信度</span></div>';
+      }
+
+      function validPostHtml(post) {
+        var scenes = post.scenes.map(function (key) { return '<span class="badge scene">' + escapeHtml(data.scenes[key]) + '</span>'; }).join('');
+        var boundary = /边界/.test(post.ad_status || '') ? '<span class="badge boundary">广告边界保留</span>' : '';
+        return '<article class="post">' +
+          '<div class="post-main"><div class="meta"><span class="badge country">' + escapeHtml(post.country_name) + '</span><span class="badge platform">' + escapeHtml(post.platform) + '</span>' + scenes + '<span class="badge confidence">' + escapeHtml(confidenceName(post.country_confidence)) + '</span>' + boundary + '</div>' +
+          '<h3>' + escapeHtml(post.subscene) + '</h3><p class="byline">@' + escapeHtml(post.author || '作者不可读') + ' · ' + escapeHtml(formatDate(post.publish_date)) + '</p><p class="caption">' + escapeHtml(post.caption || '无可读文案') + '</p></div>' +
+          '<div class="post-facts"><div class="fact"><span class="fact-label">可观察冰量</span><span class="fact-value">' + escapeHtml(post.quantity) + '</span></div><div class="fact"><span class="fact-label">冰型</span><span class="fact-value">' + escapeHtml(post.iceType) + '</span></div><div class="fact"><span class="fact-label">广告判定</span><span class="fact-value">' + escapeHtml(post.ad_status) + '</span></div></div>' +
+          '<div class="post-actions"><a class="button primary" href="' + escapeHtml(post.url) + '" target="_blank" rel="noopener noreferrer">打开原帖</a><button class="button copy-link" type="button" data-url="' + escapeHtml(post.url) + '">复制链接</button></div>' +
+          '<div class="details"><details><summary>查看证据与采集信息</summary><div class="detail-grid"><div class="detail-block"><strong>国家证据</strong><p>' + escapeHtml(post.country_evidence) + '</p></div><div class="detail-block"><strong>用冰证据</strong><p>' + escapeHtml(post.evidence) + '</p></div><div class="detail-block"><strong>记录信息</strong><p>Post ID: ' + escapeHtml(post.post_id) + '<br>日期来源：' + escapeHtml(post.publish_date_status) + '<br>批次：' + escapeHtml(post.source_batch) + '</p></div></div></details></div></article>';
+      }
+
+      function excludedPostHtml(post) {
+        return '<article class="post">' +
+          '<div class="post-main"><div class="meta"><span class="badge country">' + escapeHtml(post.country_name) + '</span><span class="badge platform">' + escapeHtml(post.platform) + '</span><span class="badge boundary">未纳入正式样本</span></div>' +
+          '<h3 class="excluded-reason">' + escapeHtml(post.reason) + '</h3><p class="byline">' + escapeHtml(post.id) + '</p></div>' +
+          '<div class="post-facts"><div class="fact"><span class="fact-label">人工复核说明</span><span class="fact-value">' + escapeHtml(post.review_note) + '</span></div></div>' +
+          '<div class="post-actions"><a class="button" href="' + escapeHtml(post.url) + '" target="_blank" rel="noopener noreferrer">打开候选帖</a><button class="button copy-link" type="button" data-url="' + escapeHtml(post.url) + '">复制链接</button></div></article>';
+      }
+
+      function emptyHtml(view) {
+        return '<div class="empty"><strong>没有匹配结果</strong>请调整' + (view === 'valid' ? '场景、置信度或关键词' : '国家、平台或关键词') + '筛选。</div>';
+      }
+
+      function bindCopyButtons(container) {
+        Array.from(container.querySelectorAll('.copy-link')).forEach(function (button) {
+          button.addEventListener('click', async function () {
+            var original = button.textContent;
+            try {
+              await navigator.clipboard.writeText(button.dataset.url);
+              button.textContent = '已复制';
+            } catch (error) {
+              var area = document.createElement('textarea');
+              area.value = button.dataset.url;
+              document.body.appendChild(area);
+              area.select();
+              document.execCommand('copy');
+              area.remove();
+              button.textContent = '已复制';
+            }
+            setTimeout(function () { button.textContent = original; }, 1200);
+          });
+        });
+      }
+
+      function activeFilterText() {
+        var values = [];
+        if (state.country !== 'all') values.push(data.countries.find(function (item) { return item.code === state.country; }).name);
+        if (state.platform !== 'all') values.push(state.platform);
+        if (state.scene !== 'all') values.push(data.scenes[state.scene]);
+        if (state.confidence !== 'all') values.push(confidenceName(state.confidence));
+        if (state.search) values.push('关键词“' + state.search + '”');
+        return values.length ? values.join(' · ') : '当前为全部数据';
+      }
+
+      function renderLists() {
+        if (state.view === 'valid') {
+          var posts = currentValidPosts();
+          els.validList.innerHTML = posts.length ? posts.map(validPostHtml).join('') : emptyHtml('valid');
+          bindCopyButtons(els.validList);
+          els.resultCount.textContent = '显示 ' + posts.length + ' / ' + data.posts.length + ' 条有效帖子';
+          renderInsights(posts);
+        } else {
+          var excluded = currentExcludedPosts();
+          els.excludedList.innerHTML = excluded.length ? excluded.map(excludedPostHtml).join('') : emptyHtml('excluded');
+          bindCopyButtons(els.excludedList);
+          els.resultCount.textContent = '显示 ' + excluded.length + ' / ' + data.excluded.length + ' 条排除候选';
+        }
+        els.filterSummary.textContent = activeFilterText();
+      }
+
+      function renderView() {
+        var valid = state.view === 'valid';
+        els.validView.hidden = !valid;
+        els.validList.hidden = !valid;
+        els.excludedList.hidden = valid;
+        els.sceneField.hidden = !valid;
+        els.confidenceField.hidden = !valid;
+        els.viewNote.textContent = valid ? '有效样本已经过国家、用冰证据与广义广告复核' : '排除候选保留原链接和人工复核原因，不计入覆盖矩阵';
+        els.tabs.forEach(function (tab) { tab.setAttribute('aria-selected', String(tab.dataset.view === state.view)); });
+      }
+
+      function renderAll() {
+        renderView();
+        renderMatrix();
+        renderLists();
+      }
+
+      function csvCell(value) { return '"' + String(value == null ? '' : value).replaceAll('"', '""') + '"'; }
+
+      function exportCsv() {
+        var rows;
+        var name;
+        if (state.view === 'valid') {
+          rows = [['国家', '平台', '作者', '发布时间', '场景', '二级场景', '可观察冰量', '冰型', '帖子链接']].concat(currentValidPosts().map(function (post) {
+            return [post.country_name, post.platform, '@' + post.author, formatDate(post.publish_date), post.scene_names.join(' / '), post.subscene, post.quantity, post.iceType, post.url];
+          }));
+          name = '有效帖子_当前筛选.csv';
+        } else {
+          rows = [['国家', '平台', '排除原因', '复核说明', '帖子链接']].concat(currentExcludedPosts().map(function (post) {
+            return [post.country_name, post.platform, post.reason, post.review_note, post.url];
+          }));
+          name = '排除审计_当前筛选.csv';
+        }
+        var blob = new Blob(['\ufeff' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\n')], { type: 'text/csv;charset=utf-8' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+      }
+
+      els.tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () { state.view = tab.dataset.view; renderAll(); });
+      });
+      els.country.addEventListener('change', function () { state.country = els.country.value; renderAll(); });
+      els.platform.addEventListener('change', function () { state.platform = els.platform.value; renderAll(); });
+      els.scene.addEventListener('change', function () { state.scene = els.scene.value; renderAll(); });
+      els.confidence.addEventListener('change', function () { state.confidence = els.confidence.value; renderAll(); });
+      els.search.addEventListener('input', function () { state.search = els.search.value; renderLists(); });
+      document.getElementById('reset').addEventListener('click', function () {
+        state.country = 'all'; state.platform = 'all'; state.scene = 'all'; state.confidence = 'all'; state.search = '';
+        els.country.value = 'all'; els.platform.value = 'all'; els.scene.value = 'all'; els.confidence.value = 'all'; els.search.value = '';
+        renderAll();
+      });
+      document.getElementById('export').addEventListener('click', exportCsv);
+
+      renderStats();
+      renderAll();
+    }());
+  </script>
+</body>
+</html>
